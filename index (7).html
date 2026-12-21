@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>kamasutra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050506;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hi: rgba(255, 255, 255, 0.18);
+      --text: #f3f3f5;
+      --muted: #82828c;
+      --subtle: #4a4a52;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      position: relative;
+    }
+
+    #waveCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .spotlight {
+      position: fixed;
+      top: -260px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 960px;
+      height: 560px;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.09) 0%, rgba(210, 225, 255, 0.02) 45%, transparent 72%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .horizon {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 10%, rgba(255,255,255,0.22) 50%, transparent 90%);
+      z-index: 10;
+    }
+
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 3;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 500;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-svg {
+      width: 24px;
+      height: 24px;
+      filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.25));
+    }
+
+    main {
+      width: 100%;
+      max-width: 960px;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .monolith-stage {
+      perspective: 1000px;
+      margin-bottom: 42px;
+      position: relative;
+      width: 220px;
+      height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .orbit-ring {
+      position: absolute;
+      width: 196px;
+      height: 196px;
+      border-radius: 50%;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      animation: spinSlow 36s linear infinite;
+      transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+    }
+
+    .orbit-ring-inner {
+      position: absolute;
+      width: 164px;
+      height: 164px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s ease;
+    }
+
+    .orbit-ring::before,
+    .orbit-ring::after {
+      content: '';
+      position: absolute;
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .orbit-ring::before {
+      top: -3px;
+      left: 50%;
+      width: 1px;
+      height: 6px;
+      transform: translateX(-50%);
+    }
+
+    .orbit-ring::after {
+      bottom: -3px;
+      left: 50%;
+      width: 1px;
+      height: 6px;
+      transform: translateX(-50%);
+    }
+
+    .monolith-stage:hover .orbit-ring {
+      border-color: rgba(255, 255, 255, 0.26);
+      transform: scale(1.06);
+    }
+
+    .monolith-stage:hover .orbit-ring-inner {
+      border-color: rgba(255, 255, 255, 0.14);
+      transform: scale(0.96);
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .monolith-k {
+      --rx: 0deg;
+      --ry: 0deg;
+      --tx: 0px;
+      --ty: 0px;
+      --scale: 1;
+      --px: 0px;
+      --py: 0px;
+
+      position: relative;
+      width: 132px;
+      height: 132px;
+      cursor: pointer;
+      user-select: none;
+      transform-style: preserve-3d;
+      transform: translate3d(var(--tx), var(--ty), 0) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--scale));
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .monolith-k.is-hovered {
+      transition: transform 0.08s linear;
+    }
+
+    .monolith-k svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 20px 30px rgba(0, 0, 0, 0.85));
+    }
+
+    .k-stem {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(calc(var(--px) * -0.45), calc(var(--py) * -0.45), 0);
+    }
+
+    .k-wing {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translate3d(calc(var(--px) * 0.65), calc(var(--py) * 0.65), 14px);
+    }
+
+    .monolith-k.is-hovered .k-stem,
+    .monolith-k.is-hovered .k-wing {
+      transition: transform 0.08s linear;
+    }
+
+    h1 {
+      font-size: clamp(44px, 7vw, 74px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      margin-bottom: 20px;
+      background: linear-gradient(180deg, #ffffff 25%, #8a8a94 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    h1 em {
+      font-family: 'Instrument Serif', serif;
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      padding-right: 4px;
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.55;
+      margin-bottom: 40px;
+    }
+
+    .download-pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 30px;
+      border-radius: 999px;
+      background: #f4f4f6;
+      color: #070709;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.2),
+        0 14px 36px rgba(255, 255, 255, 0.14);
+      transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .download-pill:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.4),
+        0 20px 44px rgba(255, 255, 255, 0.22);
+    }
+
+    .download-pill:active {
+      transform: translateY(0);
+    }
+
+    .pill-sub {
+      margin-top: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--subtle);
+      letter-spacing: 0.02em;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(24, 24, 28, 0.92);
+      border: 1px solid var(--border-hi);
+      backdrop-filter: blur(16px);
+      color: var(--text);
+      font-size: 12.5px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="waveCanvas"></canvas>
+  <div class="horizon"></div>
+  <div class="spotlight"></div>
+
+  <header>
+    <a href="#" class="logo-wrap">
+      <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="kNav" x1="15" y1="10" x2="85" y2="90" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF" />
+            <stop offset="55%" stop-color="#E4E6EC" />
+            <stop offset="100%" stop-color="#8B919E" />
+          </linearGradient>
+        </defs>
+        <path d="M20 28C20 22.4772 24.4772 18 30 18C35.5228 18 40 22.4772 40 28V72C40 77.5228 35.5228 82 30 82H24C21.7909 82 20 80.2091 20 78C20 71.5 28 69.5 28 65.5C28 62.5 20 63 20 56V28Z" fill="url(#kNav)" />
+        <path d="M47.5 41.5L68.5 20.5C72.4052 16.5948 78.7369 16.5948 82.6421 20.5C86.5474 24.4052 86.5474 30.7369 82.6421 34.6421L64 53.2843L82.6421 71.9264C86.5474 75.8316 86.5474 82.1633 82.6421 86.0685C78.7369 89.9738 72.4052 89.9738 68.5 86.0685L47.5 65.0685C41.2 58.7685 41.2 47.8 47.5 41.5Z" transform="translate(0 -3.28)" fill="url(#kNav)" />
+      </svg>
+      <span>kamasutra</span>
+    </a>
+  </header>
+
+  <main>
+    <div class="monolith-stage" id="monolithStage">
+      <div class="orbit-ring"></div>
+      <div class="orbit-ring-inner"></div>
+
+      <div class="monolith-k" id="monolithLogo" aria-label="kamasutra kinetic logo">
+        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="metalStem" x1="20" y1="16" x2="42" y2="84" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="52%" stop-color="#E4E6EC" />
+              <stop offset="100%" stop-color="#878D9B" />
+            </linearGradient>
+
+            <linearGradient id="metalWing" x1="85" y1="18" x2="45" y2="82" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#FFFFFF" />
+              <stop offset="55%" stop-color="#DFE2EA" />
+              <stop offset="100%" stop-color="#7E8492" />
+            </linearGradient>
+
+            <linearGradient id="sheenSweep" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0" />
+              <stop id="sheenMid" offset="45%" stop-color="#FFFFFF" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+
+          <g class="k-stem">
+            <path
+              d="M20 28C20 22.4772 24.4772 18 30 18C35.5228 18 40 22.4772 40 28V72C40 77.5228 35.5228 82 30 82H24C21.7909 82 20 80.2091 20 78C20 71.5 28 69.5 28 65.5C28 62.5 20 63 20 56V28Z"
+              fill="url(#metalStem)"
+            />
+            <path
+              d="M20 28C20 22.4772 24.4772 18 30 18C35.5228 18 40 22.4772 40 28V72C40 77.5228 35.5228 82 30 82H24C21.7909 82 20 80.2091 20 78C20 71.5 28 69.5 28 65.5C28 62.5 20 63 20 56V28Z"
+              fill="url(#sheenSweep)"
+            />
+          </g>
+
+          <g class="k-wing">
+            <path
+              d="M47.5 41.5L68.5 20.5C72.4052 16.5948 78.7369 16.5948 82.6421 20.5C86.5474 24.4052 86.5474 30.7369 82.6421 34.6421L64 53.2843L82.6421 71.9264C86.5474 75.8316 86.5474 82.1633 82.6421 86.0685C78.7369 89.9738 72.4052 89.9738 68.5 86.0685L47.5 65.0685C41.2 58.7685 41.2 47.8 47.5 41.5Z"
+              transform="translate(0 -3.28)"
+              fill="url(#metalWing)"
+            />
+            <path
+              d="M47.5 41.5L68.5 20.5C72.4052 16.5948 78.7369 16.5948 82.6421 20.5C86.5474 24.4052 86.5474 30.7369 82.6421 34.6421L64 53.2843L82.6421 71.9264C86.5474 75.8316 86.5474 82.1633 82.6421 86.0685C78.7369 89.9738 72.4052 89.9738 68.5 86.0685L47.5 65.0685C41.2 58.7685 41.2 47.8 47.5 41.5Z"
+              transform="translate(0 -3.28)"
+              fill="url(#sheenSweep)"
+            />
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <h1>Pure speed, <em>refined.</em></h1>
+    <p class="subtitle">
+      Native Rust bootstrapper, instant bytecode patching, and distraction-free visuals built from the ground up.
+    </p>
+
+    <a href="kamasutra-launcher.exe" class="download-pill" id="downloadBtn" download>
+      <span>Download Launcher</span>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v13m0 0l-5-5m5 5l5-5M5 21h14"/>
+      </svg>
+    </a>
+    <div class="pill-sub">Windows x64</div>
+  </main>
+
+  <div class="toast" id="toast">Downloading kamasutra-launcher.exe</div>
+
+  <script>
+    const downloadBtn = document.getElementById('downloadBtn');
+    const toast = document.getElementById('toast');
+    const monolithLogo = document.getElementById('monolithLogo');
+    const sheenSweep = document.getElementById('sheenSweep');
+
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    const SEGMENTS = 140;
+    let points = [];
+
+    function initWave() {
+      points = [];
+      for (let i = 0; i <= SEGMENTS; i++) {
+        points.push({ y: 0, vy: 0 });
+      }
+    }
+    initWave();
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    const mouse = {
+      x: width * 0.5,
+      y: height * 0.5,
+      prevX: width * 0.5,
+      prevY: height * 0.5
+    };
+
+    function disturbWave(screenX, force, radiusSegments = 10) {
+      const centerIdx = Math.round((screenX / width) * SEGMENTS);
+      for (let i = -radiusSegments; i <= radiusSegments; i++) {
+        const idx = centerIdx + i;
+        if (idx >= 0 && idx <= SEGMENTS) {
+          const falloff = Math.cos((i / radiusSegments) * (Math.PI / 2));
+          points[idx].vy += force * falloff;
+        }
+      }
+    }
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.prevX = mouse.x;
+      mouse.prevY = mouse.y;
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+
+      const speedX = e.clientX - mouse.prevX;
+      const speedY = e.clientY - mouse.prevY;
+      const totalSpeed = Math.hypot(speedX, speedY);
+
+      const impulse = Math.max(-6, Math.min(6, (speedY * 0.14) + (Math.abs(speedX) * 0.04)));
+      if (totalSpeed > 1) {
+        disturbWave(e.clientX, impulse, 12);
+      }
+    });
+
+    downloadBtn.addEventListener('click', (e) => {
+      const rect = downloadBtn.getBoundingClientRect();
+      const cx = e.clientX || (rect.left + rect.width / 2);
+
+      disturbWave(cx, -34, 22);
+      setTimeout(() => disturbWave(cx, 22, 28), 110);
+
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3500);
+    });
+
+    let time = 0;
+
+    function updateAndDrawWave() {
+      time += 0.018;
+      ctx.clearRect(0, 0, width, height);
+
+      const tension = 0.022;
+      const dampening = 0.945;
+      const spread = 0.22;
+
+      for (let i = 0; i <= SEGMENTS; i++) {
+        const p = points[i];
+        const force = -tension * p.y;
+        p.vy += force;
+        p.vy *= dampening;
+        p.y += p.vy;
+      }
+
+      const leftDeltas = new Array(SEGMENTS + 1).fill(0);
+      const rightDeltas = new Array(SEGMENTS + 1).fill(0);
+
+      for (let pass = 0; pass < 4; pass++) {
+        for (let i = 0; i <= SEGMENTS; i++) {
+          if (i > 0) {
+            leftDeltas[i] = spread * (points[i].y - points[i - 1].y);
+            points[i - 1].vy += leftDeltas[i];
+          }
+          if (i < SEGMENTS) {
+            rightDeltas[i] = spread * (points[i].y - points[i + 1].y);
+            points[i + 1].vy += rightDeltas[i];
+          }
+        }
+        for (let i = 0; i <= SEGMENTS; i++) {
+          if (i > 0) points[i - 1].y += leftDeltas[i];
+          if (i < SEGMENTS) points[i + 1].y += rightDeltas[i];
+        }
+      }
+
+      const baseLevel = height * 0.84;
+      const layers = [
+        { offsetY: 16, amp: 14, freq: 1.7, speed: 0.75, phase: 0.0, fillAlpha: 0.025, strokeAlpha: 0.08, mult: 0.65 },
+        { offsetY: 6,  amp: 18, freq: 1.3, speed: 1.05, phase: 2.1, fillAlpha: 0.035, strokeAlpha: 0.14, mult: 0.85 },
+        { offsetY: 0,  amp: 12, freq: 2.1, speed: 1.35, phase: 4.2, fillAlpha: 0.05,  strokeAlpha: 0.24, mult: 1.0 }
+      ];
+
+      layers.forEach((layer) => {
+        ctx.beginPath();
+        ctx.moveTo(0, height);
+
+        const coords = [];
+        for (let i = 0; i <= SEGMENTS; i++) {
+          const x = (i / SEGMENTS) * width;
+          const normX = (i / SEGMENTS) * Math.PI * 2;
+          const ambientSwell =
+            Math.sin(normX * layer.freq + time * layer.speed + layer.phase) * layer.amp +
+            Math.cos(normX * (layer.freq * 0.5) - time * 0.6) * (layer.amp * 0.45);
+
+          const y = baseLevel + layer.offsetY + ambientSwell + points[i].y * layer.mult;
+          coords.push({ x, y });
+        }
+
+        ctx.lineTo(coords[0].x, coords[0].y);
+        for (let i = 0; i < coords.length - 1; i++) {
+          const xc = (coords[i].x + coords[i + 1].x) / 2;
+          const yc = (coords[i].y + coords[i + 1].y) / 2;
+          ctx.quadraticCurveTo(coords[i].x, coords[i].y, xc, yc);
+        }
+        ctx.lineTo(width, coords[coords.length - 1].y);
+        ctx.lineTo(width, height);
+        ctx.closePath();
+
+        const grad = ctx.createLinearGradient(0, baseLevel - 40, 0, height);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${layer.fillAlpha})`);
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(coords[0].x, coords[0].y);
+        for (let i = 0; i < coords.length - 1; i++) {
+          const xc = (coords[i].x + coords[i + 1].x) / 2;
+          const yc = (coords[i].y + coords[i + 1].y) / 2;
+          ctx.quadraticCurveTo(coords[i].x, coords[i].y, xc, yc);
+        }
+        ctx.lineTo(width, coords[coords.length - 1].y);
+
+        const strokeGrad = ctx.createLinearGradient(0, 0, width, 0);
+        strokeGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        strokeGrad.addColorStop(0.25, `rgba(220, 232, 255, ${layer.strokeAlpha})`);
+        strokeGrad.addColorStop(0.5, `rgba(255, 255, 255, ${layer.strokeAlpha * 1.35})`);
+        strokeGrad.addColorStop(0.75, `rgba(220, 232, 255, ${layer.strokeAlpha})`);
+        strokeGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.strokeStyle = strokeGrad;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      });
+
+      requestAnimationFrame(updateAndDrawWave);
+    }
+
+    updateAndDrawWave();
+
+    monolithLogo.addEventListener('mouseenter', () => {
+      monolithLogo.classList.add('is-hovered');
+      monolithLogo.style.setProperty('--scale', '1.06');
+    });
+
+    monolithLogo.addEventListener('mousemove', (e) => {
+      const rect = monolithLogo.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const nx = (x / rect.width) * 2 - 1;
+      const ny = (y / rect.height) * 2 - 1;
+
+      monolithLogo.style.setProperty('--rx', `${(-ny * 15).toFixed(2)}deg`);
+      monolithLogo.style.setProperty('--ry', `${(nx * 15).toFixed(2)}deg`);
+      monolithLogo.style.setProperty('--tx', `${(nx * 6).toFixed(2)}px`);
+      monolithLogo.style.setProperty('--ty', `${(ny * 6).toFixed(2)}px`);
+
+      monolithLogo.style.setProperty('--px', `${(nx * 5).toFixed(2)}px`);
+      monolithLogo.style.setProperty('--py', `${(ny * 5).toFixed(2)}px`);
+
+      sheenSweep.setAttribute('x1', `${(nx * 35).toFixed(1)}%`);
+      sheenSweep.setAttribute('y1', `${(ny * 35).toFixed(1)}%`);
+      sheenSweep.setAttribute('x2', `${(100 + nx * 35).toFixed(1)}%`);
+      sheenSweep.setAttribute('y2', `${(100 + ny * 35).toFixed(1)}%`);
+    });
+
+    monolithLogo.addEventListener('mousedown', () => {
+      monolithLogo.style.setProperty('--scale', '0.96');
+      monolithLogo.style.setProperty('--px', '9px');
+      monolithLogo.style.setProperty('--py', '-4px');
+    });
+
+    monolithLogo.addEventListener('mouseup', () => {
+      monolithLogo.style.setProperty('--scale', '1.06');
+    });
+
+    monolithLogo.addEventListener('mouseleave', () => {
+      monolithLogo.classList.remove('is-hovered');
+      monolithLogo.style.setProperty('--rx', '0deg');
+      monolithLogo.style.setProperty('--ry', '0deg');
+      monolithLogo.style.setProperty('--tx', '0px');
+      monolithLogo.style.setProperty('--ty', '0px');
+      monolithLogo.style.setProperty('--px', '0px');
+      monolithLogo.style.setProperty('--py', '0px');
+      monolithLogo.style.setProperty('--scale', '1');
+    });
+  </script>
+</body>
+</html>
